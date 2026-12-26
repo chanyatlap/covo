@@ -90,7 +90,17 @@ r.post('/api/auth/logout', (req, res) => {
 }, { public: true });
 
 /* ───────────── bootstrap ───────────── */
+// Once a real model has been used, this database is the user's own. It stays theirs when they sign out
+// or remove a key and the demo takes over again. (Transcripts cover data from before this mark.)
+const hasRealData = () => !!db.data.meta?.real || db.data.transcript.length > 0 || db.data.tasks.some((t) => t.transcript?.length);
+function markReal() {
+  if (activeProvider() === 'demo' || db.data.meta?.real) return;
+  (db.data.meta ||= {}).real = true;
+  save();
+}
+
 function ensureSeeded() {
+  markReal();
   if (!db.data.meta?.seeded) {
     (db.data.meta ||= {}).seeded = true;
     if (activeProvider() === 'demo' && !db.data.feed.length) demo.seed();
@@ -230,8 +240,10 @@ r.get('/a/:id/download', (req, res, p) => {
 
 /* ───────────── settings & prompt ───────────── */
 // First switch from the demo to a real model: clear the scripted demo data for a clean start.
+// Never when the database already holds real work.
 function leaveDemo(wasDemo) {
-  if (!wasDemo || activeProvider() === 'demo' || !db.data.meta?.demoStep) return;
+  if (!wasDemo || !db.data.meta?.demoStep || hasRealData()) return markReal();
+  if (activeProvider() === 'demo') return;
   core.stop();
   const keep = { memory: db.data.memory, pushSubs: db.data.pushSubs };
   resetDb(false);

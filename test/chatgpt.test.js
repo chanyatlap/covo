@@ -369,3 +369,35 @@ test('SSE parsing survives any chunking, line ending and multi-byte split', asyn
     }
   }
 });
+
+test('signing out, chatting with the demo and signing back in keeps real data', async () => {
+  await use({ route: 'official' });
+  await say('real work');
+  const mark = `real work #${turn}`;
+  const routine = (await s.req('POST', '/api/routines', { title: 'Mine', prompt: 'x', time: '08:00' })).body.id;
+  const kept = async (why) => {
+    const b = await boot();
+    assert.ok(b.feed.some((f) => f.text === mark), why);
+    assert.ok(b.routines.some((r) => r.id === routine), why);
+  };
+  await s.req('POST', '/api/chatgpt/logout', { route: 'official' });
+  assert.equal((await boot()).provider, 'demo');
+  await s.req('POST', '/api/demo/start'); // what the web app does when it opens on the demo
+  await say('hello');
+  await signIn('official');
+  assert.equal((await boot()).provider, 'chatgpt');
+  await kept('signed in again');
+
+  await s.req('POST', '/api/chatgpt/logout', { route: 'official' });
+  await use({}, 'anthropic');
+  await kept('switched to another provider');
+
+  // An emptied conversation still leaves routines worth keeping.
+  await s.req('POST', '/api/reset', { scope: 'conversation' });
+  await use({}, 'demo');
+  await s.req('POST', '/api/demo/start');
+  await use({}, 'anthropic');
+  assert.ok((await boot()).routines.some((r) => r.id === routine), 'cleared conversation');
+  await use({ route: 'official' });
+  await signIn('official');
+});
