@@ -34,6 +34,11 @@ curl -X POST $B/api/tasks -H "Authorization: Bearer $T" -H "Content-Type: applic
 | GET | `/a/:id` · `/a/:id/download` | الملف معروض (معزول) / تنزيل |
 | GET/PUT | `/api/settings` | الإعدادات (الأسرار مخفية؛ أرسل القيمة المخفية كما هي للإبقاء عليها) |
 | POST | `/api/settings/test` | اختبار النموذج |
+| GET | `/api/chatgpt/status` | حالة تسجيل دخول ChatGPT: `{supported, routes: {official, codex}, login}` (بدون أي توكن) |
+| POST | `/api/chatgpt/login` | `{route: "official" \| "codex", method: "browser" \| "device", newAccount?}` ⇒ الحالة ومعها `login.url` أو `login.userCode`. `device` لطريقة codex فقط |
+| POST | `/api/chatgpt/login/complete` · `/api/chatgpt/login/cancel` | `{url}` = عنوان الصفحة الأخيرة ملصوق · إلغاء |
+| POST | `/api/chatgpt/logout` | `{route}` — يحذف الجلسة ويطلب من OpenAI إلغاءها. الرد هو الحالة + `revoked` (هل أكدت OpenAI) |
+| GET | `/api/chatgpt/models` (`?fresh=1`) | `{models: [{id, name, description, efforts, defaultEffort}], source: "account" \| "builtin"}` للطريقة المختارة |
 | GET | `/api/prompt` | القالب الحالي + النص النهائي + القوالب |
 | GET/POST/PATCH/DELETE | `/api/memory[/:id]` | الذاكرة |
 | GET/POST/PATCH/DELETE | `/api/routines[/:id]` · POST `/api/routines/:id/run` | الروتينات |
@@ -55,6 +60,7 @@ curl -X POST $B/api/tasks -H "Authorization: Bearer $T" -H "Content-Type: applic
 | `approval.upsert` | الموافقات |
 | `artifact.upsert` / `artifact.remove` | الملفات |
 | `memory` · `routines` · `devices` · `mcp` · `usage` · `settings.changed` · `provider` | تحديثات كاملة |
+| `chatgpt` | حالة تسجيل دخول ChatGPT تغيّرت (نفس رد `/api/chatgpt/status`) |
 | `toast` | إشعار داخل التطبيق |
 | `reload` | أعد تحميل الحالة |
 

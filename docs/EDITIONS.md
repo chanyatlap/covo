@@ -13,6 +13,9 @@ Covo is one codebase (`server/` + `web/`) shipped five ways. They share the same
 ## Server
 See [DEPLOY_WINDOWS.md](DEPLOY_WINDOWS.md) and [DEPLOY_VPS.md](DEPLOY_VPS.md).
 
+### ChatGPT sign-in
+Works in the server and desktop editions (Settings → Model & provider → ChatGPT). OpenAI sends the browser back to port 1455 on the machine you sign in from. If that is not the machine running Covo (a VPS, or your phone), the final page fails to load: copy its address and paste it into Covo. The Codex route can use a device code instead. The session is stored in `chatgpt-auth.json` in the data folder and is not part of backups, so sign in again after restoring one elsewhere.
+
 ## Desktop app (Windows / macOS / Linux)
 
 ```bash
@@ -59,7 +62,7 @@ How it works:
 - Settings → Devices → enter your server address → **Connect** opens your own Covo server inside the app from then on (profile → *Use on this device instead* switches back).
 - `MainActivity.java` adds a small bridge for what a WebView can't do: saving exports to Downloads, opening outside links in the browser, and downloading files from your server. It only answers the top-level page (per-launch key), never agent-made artifacts.
 - No permissions beyond Internet (plus legacy storage on Android 9 and older for downloads).
-- Limits: routines run while the app is open; for alerts when it's closed use ntfy or Telegram from a server.
+- Limits: ChatGPT sign-in is not available in the local edition (connect to your own server for it); routines run while the app is open; for alerts when it's closed use ntfy or Telegram from a server.
 
 Icons and splash screens: `NODE_PATH=$(npm root -g) node brand/render-android.cjs`.
 
@@ -69,7 +72,7 @@ Icons and splash screens: `NODE_PATH=$(npm root -g) node brand/render-android.cj
 npm run build:web      # → dist/web
 npx serve dist/web     # or any static host
 ```
-The unmodified server core is bundled with esbuild (`standalone/entry.js`) and runs in the page: storage is IndexedDB, files are blobs, and the agent calls your model provider from the browser (Anthropic allows this with your key; other providers must allow CORS). Commands, files on disk, device pairing, Web Push and SMTP are server-only and hidden here.
+The unmodified server core is bundled with esbuild (`standalone/entry.js`) and runs in the page: storage is IndexedDB, files are blobs, and the agent calls your model provider from the browser (Anthropic allows this with your key; other providers must allow CORS). Commands, files on disk, device pairing, Web Push and SMTP are server-only and hidden here. ChatGPT sign-in also needs the server or desktop edition: a page can't receive the OAuth callback, so the option only explains that.
 
 Hosting: `dist/web` is plain static files — put it on any static host. GitHub Pages is optional and off by default: enable *Settings → Pages → Source: GitHub Actions*, then edit `.github/workflows/pages.yml` to fire on a push (or start it from the Actions tab). Only do this if you want a public URL for the browser edition.
 

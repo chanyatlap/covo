@@ -56,7 +56,7 @@ export const api = {
   async refresh() {
     const b = await api.get('/api/bootstrap');
     set({
-      settings: b.settings, provider: b.provider, agentState: b.state, version: b.version,
+      settings: b.settings, provider: b.provider, chatgpt: b.chatgpt || null, agentState: b.state, version: b.version,
       feed: b.feed, topics: b.topics, tasks: b.tasks, artifacts: b.artifacts, approvals: b.approvals,
       memory: b.memory, routines: b.routines, devices: b.devices, mcp: b.mcp, usage: b.usage,
       suggestions: b.suggestions || [], emailConfigured: b.emailConfigured, vapidKey: b.vapidKey,
@@ -106,6 +106,7 @@ function handleEvent({ type, data }) {
     case 'agent.state': set({ agentState: data.state }); break;
     case 'suggestions': set({ suggestions: data }); break;
     case 'provider': set({ provider: data }); break;
+    case 'chatgpt': set({ chatgpt: data }); break;
     case 'settings.changed': set({ settings: data }); break;
     case 'toast': {
       // In-app notification banner (lock-screen style card).

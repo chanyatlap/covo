@@ -15,6 +15,7 @@
  │  agent/tasks.js  background workers (own transcripts)          │
  │  agent/tools     registry + policy.js (Ask/Auto/Block)         │
  │  providers/      anthropic.js (official SDK) · openai.js        │
+ │                  chatgpt.js + chatgpt-auth.js (plan sign-in)   │
  │  devices.js · mcp.js · notify.js (web-push, ntfy) · scheduler.js│
  └────────────────────────────────────────────────────────────────┘
 ```
@@ -47,6 +48,21 @@
 - إذا رفض الـAPI ميزة beta، يعيد المحاولة بدونها مرة وحدة (degrade).
 - `web_search_20260209` و `web_fetch_20260209` كأدوات سيرفر.
 
+## ChatGPT (providers/chatgpt.js + chatgpt-auth.js)
+تسجيل دخول بحساب ChatGPT (OAuth + PKCE) واستعمال رصيد الخطة، بدون مفتاح API. طريقتان، وكل شي يخص الطريقة موجود بجدول واحد `ROUTES`:
+
+| `provider.chatgpt.route` | شنو هي | وين تروح الطلبات |
+|---|---|---|
+| `official` (الافتراضي) | "Sign in with ChatGPT" من OpenAI للتطبيقات مفتوحة المصدر (preview). Covo ياخذ هوية تطبيق خاصة بيه | `https://api.openai.com/v1/responses` |
+| `codex` | نفس تسجيل دخول Codex CLI (الـclient ID العام) وخادمه الخاص. غير رسمي لبقية التطبيقات وممكن يوقف بأي وقت. يدعم رمز الجهاز (device code) | `https://chatgpt.com/backend-api/codex/responses` |
+
+- التوكنات بملف `data/chatgpt-auth.json` فقط: مو بـ`settings.json`، ولا بالتصدير، ولا تنرسل للمتصفح (`chatgptStatus()` بيه الحالة والبريد والخطة بس).
+- جلسة منفصلة لكل طريقة: التبديل ما يطلعك من الثانية، وما ننتقل لطريقة ثانية لحالنا أبداً.
+- المتصفح يرجع لمنفذ محلي مؤقت (1455). إذا Covo على سيرفر أو تفتحه من موبايل، المستخدم يلصق عنوان الصفحة الأخيرة بالإعدادات.
+- تجديد التوكن single-flight لكل طريقة (الدردشة والمهام تطلب بنفس الوقت).
+- الـreasoning المشفّر ينحفظ بالسجل كـ blocks تبدي بـ`openai_`؛ `loop.js` يشيلها قبل أي مزوّد ثاني.
+- نسخة المتصفح/أندرويد: `supported: false` والواجهة تشرح إنها تحتاج سيرفر أو تطبيق سطح المكتب.
+
 ## إضافة أداة
 بـ `server/agent/tools/index.js`:
 ```js
@@ -68,6 +84,7 @@ tools.push({
 |---|---|
 | `settings.json` | كل الإعدادات (فيها المفاتيح — احمِ المجلد) |
 | `auth.json` | hash كلمة السر، الجلسات، التوكنات، توكنات الأجهزة |
+| `chatgpt-auth.json` | توكنات تسجيل دخول ChatGPT (0600؛ ما تدخل بالتصدير) |
 | `db.json` | الخيط، السجل، المواضيع، المهام، الموافقات، الذاكرة، الروتينات |
 | `artifacts/<id>/v<n>.txt` | محتوى كل نسخة ملف |
 | `uploads/` | المرفقات والصور |

@@ -6,6 +6,7 @@ import { broadcast } from '../bus.js';
 import { getSettings, activeProvider } from '../config.js';
 import { anthropicTurn, Anthropic } from './providers/anthropic.js';
 import { openaiTurn } from './providers/openai.js';
+import { chatgptTurn } from './providers/chatgpt.js';
 import { buildTools, toResultBlocks } from './tools/index.js';
 import { decide } from './policy.js';
 
@@ -53,8 +54,19 @@ export function windowed(transcript, max) {
   return transcript.slice(start);
 }
 
+// The ChatGPT provider keeps opaque `openai_*` blocks (encrypted reasoning) in the transcript.
+// No other provider accepts them, so they are dropped here, along with messages left empty.
+export function withoutOpenAIBlocks(messages) {
+  const own = (b) => String(b?.type || '').startsWith('openai_');
+  return messages
+    .map((m) => (Array.isArray(m.content) && m.content.some(own) ? { ...m, content: m.content.filter((b) => !own(b)) } : m))
+    .filter((m) => !Array.isArray(m.content) || m.content.length);
+}
+
 async function callModel(args) {
   const p = activeProvider();
+  if (p === 'chatgpt') return chatgptTurn(args);
+  args = { ...args, messages: withoutOpenAIBlocks(args.messages) };
   if (p === 'anthropic') return anthropicTurn(args);
   if (p === 'openai') return openaiTurn(args);
   throw new Error('No model configured');
@@ -87,6 +99,13 @@ export async function runLoop({ transcript, system, ctx, effort, signal, onState
         effort,
         signal,
         onBlockStart: (block) => { if (block.type === 'text') textItem = null; },
+        // Called between two messages of one reply (ChatGPT): finishes the first bubble.
+        onTextEnd: () => {
+          if (!textItem) return;
+          updateFeed(textItem.id, { text: textItem.text, streaming: false });
+          posted.push(textItem.text);
+          textItem = null;
+        },
         onText: (delta) => {
           onStateChange?.('writing');
           if (ctx.scope === 'task') { (ctx._taskText ??= ''); ctx._taskText += delta; return; } // tasks speak via report_to_user

@@ -1,6 +1,6 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { api } from '../api.js';
-import { set } from '../store.js';
+import { set, setUI } from '../store.js';
 import { t, setLang, getLang } from '../lib/i18n.js';
 import { Icon } from '../lib/icons.js';
 import { Orb } from './Orb.js';
@@ -9,7 +9,7 @@ import { THEMES } from './settings/sections.js';
 import { applyAppearance } from '../theme.js';
 import { openLegal } from './Legal.js';
 
-const LegalNote = ({ action = 'continuing' }) => html`<p class="legal-note">By ${action} you agree to the <a onClick=${() => openLegal('TERMS.md')}>Terms of Use</a> and <a onClick=${() => openLegal('PRIVACY.md')}>Privacy notice</a>.<br />Covo is an independent open-source project, not affiliated with Anthropic.</p>`;
+const LegalNote = ({ action = 'continuing' }) => html`<p class="legal-note">By ${action} you agree to the <a onClick=${() => openLegal('TERMS.md')}>Terms of Use</a> and <a onClick=${() => openLegal('PRIVACY.md')}>Privacy notice</a>.<br />Covo is an independent open-source project, not affiliated with Anthropic or OpenAI.</p>`;
 
 export function Login({ appName }) {
   const [pw, setPw] = useState('');
@@ -47,10 +47,13 @@ export function Setup() {
       await api.post('/api/auth/setup', { password: f.password, name: f.name, language: f.language, theme: f.theme, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
       if (f.brain === 'claude' && f.apiKey) await api.put('/api/settings', { provider: { type: 'anthropic', anthropic: { apiKey: f.apiKey.trim() } } });
       if (f.brain === 'local') await api.put('/api/settings', { provider: { type: 'openai', openai: { baseURL: f.baseURL, model: f.model } } });
+      if (f.brain === 'chatgpt') await api.put('/api/settings', { provider: { type: 'chatgpt' } });
       setStep(4);
     } catch (e) { setErr(e.message); }
     setBusy(false);
   };
+
+  const open = (section) => api.refresh().then(() => { set({ boot: 'ready' }); if (section) setUI({ settings: section }); });
 
   const card = (body) => html`<div class="auth"><div class="auth-card">
     <div class="steps-dots">${Array.from({ length: steps }, (_, i) => html`<i class=${i === step ? 'on' : ''}></i>`)}</div>${body}</div></div>`;
@@ -82,6 +85,7 @@ export function Setup() {
     <button class=${cx('choice', f.brain === 'claude' && 'on')} onClick=${() => up({ brain: 'claude' })}><${Icon} name="sparkle" /><div><b>Claude (recommended)</b><small>Best for autonomous, multi-step work. Needs an Anthropic API key.</small></div></button>
     ${f.brain === 'claude' && html`<input class="input" type="password" placeholder="sk-ant-… (optional now)" value=${f.apiKey} onInput=${(e) => up({ apiKey: e.target.value })} autocomplete="off" />
       <div class="hint">Get a key at console.anthropic.com → API keys. It's stored only on your server.</div>`}
+    ${!window.COVO_STANDALONE && html`<button class=${cx('choice', f.brain === 'chatgpt' && 'on')} onClick=${() => up({ brain: 'chatgpt' })}><${Icon} name="chat" /><div><b>${t('ChatGPT plan')}</b><small>${t('Use the ChatGPT plan you already pay for. No API key: you sign in with OpenAI right after setup.')}</small></div></button>`}
     <button class=${cx('choice', f.brain === 'local' && 'on')} onClick=${() => up({ brain: 'local' })}><${Icon} name="cpu" /><div><b>Local or other model</b><small>Ollama, LM Studio, OpenRouter… any OpenAI-compatible endpoint${window.COVO_STANDALONE ? ' that allows browser access (CORS)' : ''}.</small></div></button>
     ${f.brain === 'local' && html`<input class="input" placeholder="Base URL" value=${f.baseURL} onInput=${(e) => up({ baseURL: e.target.value })} /><input class="input" placeholder="Model" value=${f.model} onInput=${(e) => up({ model: e.target.value })} />`}
     <button class=${cx('choice', f.brain === 'demo' && 'on')} onClick=${() => up({ brain: 'demo' })}><${Icon} name="play" /><div><b>Try the demo first</b><small>Plays a sample story so you can explore the UI.</small></div></button>
@@ -106,5 +110,7 @@ export function Setup() {
       <div class="row" style="align-items:flex-start"><${Icon} name="make" /><span><b style="color:var(--ink)">Make</b> holds the pages, decks and docs it builds.</span></div>
       <div class="row" style="align-items:flex-start"><${Icon} name="cpu" /><span>Pair your PC in <b style="color:var(--ink)">Settings → Devices</b> so it can work on your computer.</span></div>
     </div>
-    <button class="btn primary block" onClick=${() => api.refresh().then(() => set({ boot: 'ready' }))}>Open Covo</button>`);
+    ${f.brain === 'chatgpt' ? html`<div class="hint">${t('One step left: sign in to ChatGPT in Settings → Model & provider. Covo plays the demo until you do.')}</div>
+    <button class="btn primary block" onClick=${() => open('model')}>${t('Continue to ChatGPT sign-in')}</button>`
+    : html`<button class="btn primary block" onClick=${() => open(null)}>Open Covo</button>`}`);
 }

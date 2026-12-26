@@ -5,7 +5,7 @@ export const store = {
   s: {
     boot: 'loading', // loading | setup | login | ready | error
     error: '',
-    settings: null, provider: 'demo', agentState: 'idle', online: true, version: '',
+    settings: null, provider: 'demo', chatgpt: null, agentState: 'idle', online: true, version: '',
     feed: [], topics: [], tasks: [], artifacts: [], approvals: [], memory: [], routines: [],
     devices: [], mcp: [], usage: null, suggestions: [], emailConfigured: false, vapidKey: '', categories: {}, presets: {}, server: {},
     ui: {

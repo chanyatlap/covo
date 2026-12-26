@@ -6,7 +6,7 @@ import { Router, readJsonBody, readBody, send, parseCookies, clientIp, MIME } fr
 import { DATA_DIR, ROOT, id, now, log } from './util.js';
 import * as A from './auth.js';
 import { db, save, readArtifact, deleteArtifact, publicTask, upsertTask, replaceDb, resetDb, flush } from './db.js';
-import { broadcast } from './bus.js';
+import { bus, broadcast } from './bus.js';
 import { getSettings, publicSettings, updateSettings, activeProvider, replaceSettings, resetSettings, DEFAULT_SETTINGS } from './config.js';
 import { listDevices, disconnectDevice } from './devices.js';
 import { mcpStatus, reloadMcp } from './mcp.js';
@@ -18,6 +18,8 @@ import * as core from './agent/core.js';
 import { demo } from './agent/demo-host.js';
 import { anthropicTest, anthropicModels, resetAnthropicDegraded } from './agent/providers/anthropic.js';
 import { openaiTest } from './agent/providers/openai.js';
+import { chatgptTest, chatgptModels } from './agent/providers/chatgpt.js';
+import { ROUTES as CHATGPT_ROUTES, chatgptStatus, startLogin, completeLogin, cancelLogin, logout as chatgptLogout } from './agent/providers/chatgpt-auth.js';
 import { artifactToHtml } from '../web/js/lib/artifact-html.js';
 import { publicStatus as integrationStatus, restartTelegram } from './integrations/telegram.js';
 
@@ -88,7 +90,17 @@ r.post('/api/auth/logout', (req, res) => {
 }, { public: true });
 
 /* ───────────── bootstrap ───────────── */
+// Once a real model has been used, this database is the user's own. It stays theirs when they sign out
+// or remove a key and the demo takes over again. (Transcripts cover data from before this mark.)
+const hasRealData = () => !!db.data.meta?.real || db.data.transcript.length > 0 || db.data.tasks.some((t) => t.transcript?.length);
+function markReal() {
+  if (activeProvider() === 'demo' || db.data.meta?.real) return;
+  (db.data.meta ||= {}).real = true;
+  save();
+}
+
 function ensureSeeded() {
+  markReal();
   if (!db.data.meta?.seeded) {
     (db.data.meta ||= {}).seeded = true;
     if (activeProvider() === 'demo' && !db.data.feed.length) demo.seed();
@@ -105,6 +117,7 @@ export function bootstrap() {
     version: VERSION,
     settings: publicSettings(),
     provider: activeProvider(),
+    chatgpt: chatgptStatus(),
     state: core.getState(),
     feed: db.data.feed.slice(-500),
     topics: db.data.topics,
@@ -226,22 +239,26 @@ r.get('/a/:id/download', (req, res, p) => {
 });
 
 /* ───────────── settings & prompt ───────────── */
+// First switch from the demo to a real model: clear the scripted demo data for a clean start.
+// Never when the database already holds real work.
+function leaveDemo(wasDemo) {
+  if (!wasDemo || !db.data.meta?.demoStep || hasRealData()) return markReal();
+  if (activeProvider() === 'demo') return;
+  core.stop();
+  const keep = { memory: db.data.memory, pushSubs: db.data.pushSubs };
+  resetDb(false);
+  Object.assign(db.data, keep);
+  db.data.meta.seeded = false;
+  ensureSeeded();
+  broadcast('reload', {});
+}
 r.get('/api/settings', (req, res) => send(res, 200, publicSettings()));
 r.put('/api/settings', async (req, res) => {
   const b = await readJsonBody(req);
   const before = JSON.stringify(getSettings().tools.mcpServers);
   const wasDemo = activeProvider() === 'demo';
   const out = updateSettings(b);
-  // First switch from the demo to a real model: clear the scripted demo data for a clean start.
-  if (wasDemo && activeProvider() !== 'demo' && db.data.meta?.demoStep) {
-    core.stop();
-    const keep = { memory: db.data.memory, pushSubs: db.data.pushSubs };
-    resetDb(false);
-    Object.assign(db.data, keep);
-    db.data.meta.seeded = false;
-    ensureSeeded();
-    broadcast('reload', {});
-  }
+  leaveDemo(wasDemo);
   if (b.provider) resetAnthropicDegraded();
   if (JSON.stringify(getSettings().tools.mcpServers) !== before) reloadMcp();
   if (b.integrations?.telegram) restartTelegram();
@@ -252,7 +269,7 @@ r.put('/api/settings', async (req, res) => {
 r.post('/api/settings/test', async (req, res) => {
   const p = getSettings().provider.type;
   try {
-    const out = p === 'anthropic' ? await anthropicTest() : p === 'openai' ? await openaiTest() : { ok: true, model: 'demo', reply: 'Demo mode is active.' };
+    const out = p === 'anthropic' ? await anthropicTest() : p === 'chatgpt' ? await chatgptTest() : p === 'openai' ? await openaiTest() : { ok: true, model: 'demo', reply: 'Demo mode is active.' };
     send(res, 200, out);
   } catch (e) {
     send(res, 200, { ok: false, error: e.message });
@@ -266,6 +283,23 @@ r.get('/api/prompt', (req, res) => send(res, 200, {
   variables: ['agent_name', 'user_name', 'environment', 'extra'],
 }));
 r.get('/api/settings/defaults', (req, res) => send(res, 200, DEFAULT_SETTINGS));
+
+/* ───────────── ChatGPT account sign-in ───────────── */
+r.get('/api/chatgpt/status', (req, res) => send(res, 200, chatgptStatus()));
+r.get('/api/chatgpt/models', async (req, res) => send(res, 200, await chatgptModels({ fresh: new URL(req.url, 'http://x').searchParams.get('fresh') === '1' })));
+r.post('/api/chatgpt/login', async (req, res) => {
+  const b = await readJsonBody(req);
+  send(res, 200, await startLogin(b.route || getSettings().provider.chatgpt.route, b.method || 'browser', { newAccount: b.newAccount === true }));
+});
+r.post('/api/chatgpt/login/complete', async (req, res) => { const b = await readJsonBody(req); send(res, 200, await completeLogin(b.url)); });
+r.post('/api/chatgpt/login/cancel', (req, res) => send(res, 200, cancelLogin()));
+r.post('/api/chatgpt/logout', async (req, res) => { const b = await readJsonBody(req); send(res, 200, await chatgptLogout(b.route || getSettings().provider.chatgpt.route)); });
+bus.on('chatgpt.auth', ({ route, signedIn, changed }) => {
+  const p = getSettings().provider;
+  // Without a session the selected ChatGPT route runs as the demo, so a new session for it is the switch away from the demo.
+  leaveDemo(signedIn && changed && p.type === 'chatgpt' && p.chatgpt.route === route);
+  broadcast('provider', activeProvider());
+});
 
 /* ───────────── memory ───────────── */
 r.get('/api/memory', (req, res) => send(res, 200, db.data.memory));
@@ -423,7 +457,11 @@ r.post('/api/reset', async (req, res) => {
   core.stop();
   if (b.scope === 'conversation') core.clearConversation();
   else if (b.scope === 'demo') { resetDb(false); demo.seed(); }
-  else if (b.scope === 'all') { resetDb(false); resetSettings(); (db.data.meta ||= {}).seeded = false; }
+  else if (b.scope === 'all') {
+    resetDb(false); resetSettings(); (db.data.meta ||= {}).seeded = false;
+    // The local tokens are gone right away; telling OpenAI happens in the background.
+    if (chatgptStatus().supported) { cancelLogin(); for (const route of Object.keys(CHATGPT_ROUTES)) chatgptLogout(route).catch((e) => log.warn('ChatGPT sign-out', e.message)); }
+  }
   broadcast('reload', {});
   send(res, 200, { ok: true });
 });

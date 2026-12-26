@@ -1,5 +1,5 @@
 import { db, upsertTask, addTaskStep, addFeed, upsertTopic, setTopicStatus } from '../db.js';
-import { getSettings, activeProvider } from '../config.js';
+import { getSettings, activeProvider, activeEffort } from '../config.js';
 import { bus, broadcast } from '../bus.js';
 import { id, log } from '../util.js';
 import { notify } from '../notify.js';
@@ -59,13 +59,12 @@ async function run(task) {
   if (!first && !notes.length) blocks.push({ type: 'text', text: '<event>Resume the task where you left off.</event>' });
   task.transcript.push({ role: 'user', content: blocks });
   const ctx = { scope: 'task', task, topicId: task.topicId, turnId: id('turn_'), hooks };
-  const s = getSettings();
   try {
     const r = await runLoop({
       transcript: task.transcript,
       system: renderSystemPrompt(TASK_ADDENDUM(task)),
       ctx,
-      effort: s.provider.anthropic.taskEffort || 'high',
+      effort: activeEffort(true),
       signal: ac.signal,
       onStateChange: (st) => broadcast('task.state', { id: task.id, state: st }),
     });

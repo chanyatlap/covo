@@ -1,6 +1,7 @@
 import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { Icon, KIND_ICON } from '../lib/icons.js';
 import { t, getLang } from '../lib/i18n.js';
+import { providerName } from '../lib/provider.js';
 import { api } from '../api.js';
 import { useStore, setUI, get, toast } from '../store.js';
 import { StatusIcon, Avatar, Toggle, Seg, Sheet, fmtTime, cx } from './ui.js';
@@ -155,7 +156,7 @@ export function ProfileSheet() {
   return html`<${Sheet} title=${t('Profile')} onClose=${close} small>
     <div class="stack" style="padding:4px 16px 20px;gap:14px">
       <div class="row" style="gap:12px"><${Avatar} name=${p.name} color=${p.avatarColor} size=${52} />
-        <div class="grow"><b style="font-size:var(--fs-lg)">${p.name || 'You'}</b><div class="hint">${p.email || (s.provider === 'demo' ? t('Demo mode') : `${s.provider} · ${s.settings?.provider?.[s.provider]?.model || ''}`)}</div></div>
+        <div class="grow"><b style="font-size:var(--fs-lg)">${p.name || 'You'}</b><div class="hint">${p.email || (s.provider === 'demo' ? t('Demo mode') : `${providerName(s.provider)} · ${s.settings?.provider?.[s.provider]?.model || ''}`)}</div></div>
         <button class="btn outline sm" onClick=${() => setUI({ profile: false, settings: 'profile' })}>${t('Edit')}</button></div>
       <div class="group" style="margin:0">
         <div class="item"><${Icon} name="palette" /><div class="txt"><b>${t('Theme')}</b></div>
