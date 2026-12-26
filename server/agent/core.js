@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, id, now, log, truncate } from '../util.js';
+import { DATA_DIR, id, now, log, truncate, fmtTime } from '../util.js';
 import { db, save, addFeed, updateFeed, addApproval, updateApproval, setTopicStatus, upsertTopic } from '../db.js';
 import { bus, broadcast } from '../bus.js';
-import { getSettings, activeProvider } from '../config.js';
+import { getSettings, activeProvider, activeEffort } from '../config.js';
 import { notify } from '../notify.js';
 import { emailConfigured, sendEmail } from '../email.js';
 import { runLoop } from './loop.js';
@@ -11,6 +11,7 @@ import { renderSystemPrompt } from './prompt.js';
 import { buildContext } from './context.js';
 import { buildTools, toResultBlocks } from './tools/index.js';
 import { Anthropic } from './providers/anthropic.js';
+import { ChatgptError } from './providers/chatgpt-auth.js';
 import * as tasks from './tasks.js';
 import { demo } from './demo-host.js';
 
@@ -85,7 +86,24 @@ function lastTopicId() {
   return null;
 }
 
+function chatgptErrorText(e) {
+  switch (e.code) {
+    case 'signed_out': return 'You are not signed in to ChatGPT. Sign in in Settings → Model.';
+    case 'session_expired': return 'Your ChatGPT sign-in has expired. Sign in again in Settings → Model.';
+    case 'unauthorized': case 'subscription_sharing_invalid_user': return 'ChatGPT didn\'t accept your sign-in. Try again; if it keeps happening, sign in again in Settings → Model.';
+    case 'usage_limit': return `You've reached your ChatGPT plan's usage limit. ${e.resetAt ? `It resets ${fmtTime(e.resetAt, getSettings().profile.timezone)}.` : 'Check it in ChatGPT under Settings → Usage, or try again later.'}`;
+    case 'rate_limit_exceeded': return 'ChatGPT is getting requests too quickly. Send your message again in a moment.';
+    case 'not_eligible': return 'Your ChatGPT plan or workspace can\'t be used here. Check your plan, or pick another sign-in or provider in Settings → Model.';
+    case 'model_unavailable': return 'This model is not available with your ChatGPT account. Pick another model in Settings → Model.';
+    case 'context_length_exceeded': return 'The conversation is too long for this model. Lower "Context window (messages)" in Settings → Agent, or clear the conversation.';
+    case 'network': return 'Can\'t reach ChatGPT, or the connection was lost. Check the internet connection and send your message again.';
+  }
+  if (e.transient) return 'ChatGPT is having problems right now. Send your message again in a moment.';
+  return `ChatGPT couldn't complete the request: ${e.message}`;
+}
+
 function friendlyError(e) {
+  if (e instanceof ChatgptError) return chatgptErrorText(e);
   if (e instanceof Anthropic.AuthenticationError) return 'Your Anthropic API key was rejected. Update it in Settings → Model.';
   if (e instanceof Anthropic.PermissionDeniedError) return 'This API key has no access to that model. Pick another model in Settings → Model.';
   if (e instanceof Anthropic.NotFoundError) return 'Model not found. Check the model name in Settings → Model.';
@@ -107,7 +125,6 @@ async function pump() {
         try { await demo.handle(items); } catch (e) { log.error('demo', e); }
         continue;
       }
-      const s = getSettings();
       const notes = main.notes.splice(0);
       const content = [{ type: 'text', text: buildContext() + (notes.length ? '\n' + notes.map((n) => `<event>${n}</event>`).join('\n') : '') }];
       for (const it of items) {
@@ -130,7 +147,7 @@ async function pump() {
           transcript: db.data.transcript,
           system: renderSystemPrompt(),
           ctx,
-          effort: routine ? s.provider.anthropic.taskEffort : s.provider.anthropic.effort,
+          effort: activeEffort(!!routine),
           signal: ac.signal,
           onStateChange: setState,
         });

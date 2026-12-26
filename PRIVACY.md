@@ -1,6 +1,6 @@
 # Privacy
 
-_Last updated: 2026-10-23_
+_Last updated: 2026-12-26_
 
 **Short version:** Covo has no company servers, no accounts with us, no analytics, no tracking and no ads. Your data stays where you run Covo, and is sent only to the services **you** connect.
 
@@ -18,6 +18,8 @@ Covo is self-hosted software. Whoever runs an installation (usually you) control
 
 Stored data includes: your settings (including API keys and SMTP password, stored **unencrypted** on disk — protect the device and consider disk encryption), the conversation thread, the raw model transcript, topics, tasks and their activity logs, approvals, artifacts and their versions, memory, routines, uploaded files, push-subscription endpoints, a password hash (scrypt) and session/API/device token hashes.
 
+If you sign in with ChatGPT, the sign-in tokens, your account email and your plan name are stored in `chatgpt-auth.json` in the data folder (`data/chatgpt-auth.json` on a server), also **unencrypted** but readable only by the user running Covo where the system supports it. This file is never included in backups you export and the tokens are never sent to the browser. **Sign out** (Settings → Model & provider) deletes the saved sign-in and asks OpenAI to revoke it; if OpenAI doesn't confirm that, the local copy is deleted anyway and Covo tells you, so you can disconnect it in your ChatGPT settings.
+
 **Delete everything:** Settings → Data → *Erase everything*, or delete the data folder / clear the app's storage.
 
 ## What leaves your device
@@ -27,6 +29,8 @@ Only what is needed for features you turn on:
 | When | Sent to | What |
 |---|---|---|
 | You chat, or a task/routine runs | Your model provider (e.g. Anthropic, or an OpenAI-compatible endpoint you set) | The system prompt, the recent thread, a context block (time, topics, tasks, approvals, devices, artifact titles, memory), your messages and attachments, and tool results. Their privacy policy and data-retention rules apply. |
+| You choose ChatGPT as the provider and sign in | OpenAI (`auth.openai.com` to sign in, renew and sign out; `api.openai.com` or, on the Codex route, `chatgpt.com` for replies) | The sign-in itself, then the same content as the row above, **under your ChatGPT account**. OpenAI's privacy policy and your ChatGPT data settings apply. |
+| Web search is on for ChatGPT | OpenAI, which performs the search | Search queries |
 | The agent uses web search / web fetch (Claude) | Anthropic, which performs the search/fetch | Search queries and URLs |
 | The agent uses `http_request` or an MCP server | The URL / server it calls | The request it makes |
 | Push notifications are enabled | Your browser vendor's push service (e.g. Google, Apple, Mozilla) | End-to-end encrypted notification payloads (title + one line) |
@@ -64,6 +68,7 @@ This notice may change in new versions. The version included with your copy appl
 - **ما عندنا سيرفرات ولا تتبع ولا إحصائيات ولا إعلانات.** بياناتك تبقى بالمكان اللي تشغّل بيه Covo.
 - البيانات (الإعدادات ومنها مفاتيح API، المحادثة، المهام، الملفات، الذاكرة) تنحفظ بمجلد `data/` أو بتخزين التطبيق/المتصفح على جهازك — **بدون تشفير**، فاحمِ جهازك.
 - تطلع بيانات فقط للخدمات اللي **أنت تربطها**: مزوّد النموذج (مثل Anthropic) يستلم المحادثة والسياق حتى يرد، وTelegram/البريد/الإشعارات إذا فعلتها.
+- إذا سجّلت الدخول بـChatGPT: المحادثة والسياق يروحون لـOpenAI باسم حسابك. توكنات الدخول تنحفظ بس عندك بـ`data/chatgpt-auth.json`، ما تدخل بالنسخ الاحتياطية، وتنحذف وينطلب إلغاؤها لما تسوي Sign out.
 - الخطوط مدمجة بالبرنامج، فما في أي طلب لـGoogle أو غيره.
 - تطبيق الكمبيوتر وتطبيق الأندرويد ما يرسلون أي شي بنفسهم: لا تحديث تلقائي ولا تقارير أعطال ولا إحصائيات.
 - تمسح كل شيء من: Settings → Data → Erase everything.

@@ -11,14 +11,14 @@ const out = path.join(root, 'dist', 'web');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const shim = (f) => path.join(root, 'standalone', 'shims', f);
 const SHIMS = {
-  fs: shim('fs.js'), crypto: shim('crypto.js'), os: shim('os.js'), child_process: shim('child_process.js'), url: shim('url.js'),
+  fs: shim('fs.js'), crypto: shim('crypto.js'), os: shim('os.js'), child_process: shim('child_process.js'), url: shim('url.js'), http: shim('http.js'),
   path: path.join(root, 'node_modules/path-browserify/index.js'), events: path.join(root, 'node_modules/events/events.js'),
   'web-push': shim('web-push.js'), nodemailer: shim('nodemailer.js'),
 };
 const nodeShims = {
   name: 'node-shims',
   setup(b) {
-    b.onResolve({ filter: /^(node:)?(fs|crypto|os|child_process|url|path|events)$|^(web-push|nodemailer)$/ }, (a) => ({ path: SHIMS[a.path.replace(/^node:/, '')] }));
+    b.onResolve({ filter: /^(node:)?(fs|crypto|os|child_process|url|http|path|events)$|^(web-push|nodemailer)$/ }, (a) => ({ path: SHIMS[a.path.replace(/^node:/, '')] }));
   },
 };
 

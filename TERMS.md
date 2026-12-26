@@ -1,6 +1,6 @@
 # Terms of Use
 
-_Last updated: 2026-10-23_
+_Last updated: 2026-12-26_
 
 These terms apply to anyone who downloads, installs, runs, modifies or distributes **Covo** (the "Software"), in any edition: server, desktop app, mobile app or browser edition. The Software's source code is licensed under the MIT License (`LICENSE`); these terms add practical rules for safe and lawful use and do not restrict the rights the MIT License gives you to the code.
 
@@ -16,9 +16,11 @@ Covo is self-hosted software. **You run it yourself** — on your computer, phon
 
 ## 3. Third-party services
 
-Covo connects to services that **you** choose and configure, such as Anthropic (Claude), OpenAI-compatible providers, Telegram, email (SMTP), push notification services, MCP servers or your own devices. When you use them:
+Covo connects to services that **you** choose and configure, such as Anthropic (Claude), OpenAI (ChatGPT sign-in), OpenAI-compatible providers, Telegram, email (SMTP), push notification services, MCP servers or your own devices. When you use them:
 
 - You use them under **your own account and agreement** with each provider, and you must follow their terms and policies — for Anthropic, including the [Usage Policy](https://www.anthropic.com/legal/aup) and the terms that apply to your account ([Commercial Terms](https://www.anthropic.com/legal/commercial-terms) or [Consumer Terms](https://www.anthropic.com/legal/consumer-terms)).
+- **ChatGPT sign-in** uses your own ChatGPT account and plan, under OpenAI's [Terms of Use](https://openai.com/policies/terms-of-use/) and [Usage Policies](https://openai.com/policies/usage-policies/). Your plan's limits apply, and OpenAI decides which plans and models are eligible. Don't let other people use your plan through your installation.
+- The optional **Codex sign-in** route reuses the public client ID and private backend of OpenAI's Codex CLI. OpenAI does not offer it to other apps: it may stop working at any time, and OpenAI may treat its use as outside its terms and act on your account. Choosing it is your decision and your risk. The default route, "Sign in with ChatGPT", is the one OpenAI provides for open-source apps (currently a preview).
 - You must not use Covo to get around a provider's limits, safety systems, pricing, authentication or terms (for example by sharing one API key with many unrelated users or reselling access).
 - The authors of Covo are not responsible for third-party services, their availability, costs or outputs. API usage is billed to you by the provider.
 
@@ -32,7 +34,7 @@ You must not use Covo to:
 4. harass, threaten, stalk or surveil people, or collect or process personal data without a lawful basis;
 5. generate or distribute content that sexualizes minors, promotes violence or terrorism, or is otherwise illegal;
 6. make decisions with legal or similarly significant effects on people (credit, employment, housing, medical, legal) without human review;
-7. infringe intellectual-property or privacy rights, including by presenting Covo as an official product of Anthropic or any other company.
+7. infringe intellectual-property or privacy rights, including by presenting Covo as an official product of Anthropic, OpenAI or any other company.
 
 ## 5. AI output
 
@@ -69,6 +71,7 @@ Questions about these terms: open an issue or discussion in the project reposito
 - Covo برنامج **تشغّله أنت** على جهازك أو سيرفرك. المطورون ما يشغلون خدمة ولا يشوفون بياناتك.
 - **أنت المسؤول** عن إعداداتك وعن كل إجراء توافق عليه أو تسمح للوكيل يسويه تلقائياً.
 - لما تربط خدمات مثل Claude أو Telegram، تستعملها **بحسابك وبشروطهم** (مثل سياسة الاستخدام لـ Anthropic). ممنوع تشارك مفتاحك مع ناس غرباء أو تبيع الوصول.
+- تسجيل دخول ChatGPT يستعمل حسابك وخطتك بشروط OpenAI. طريقة **Codex** الاختيارية غير مقدّمة رسمياً لباقي التطبيقات: ممكن توقف بأي وقت، وممكن OpenAI تعتبرها خارج شروطها. استعمالها قرارك وعلى مسؤوليتك.
 - ممنوع الاستعمال في: أي شي مخالف للقانون، الاختراق أو البرمجيات الخبيثة، السبام والاحتيال وانتحال الشخصيات، المراقبة أو جمع بيانات الناس بدون حق، المحتوى غير القانوني.
 - ردود الذكاء الاصطناعي ممكن تغلط — مو استشارة طبية أو قانونية أو مالية.
 - البرنامج "كما هو" بدون أي ضمان، والمطورون غير مسؤولين عن أي ضرر أو تكاليف.

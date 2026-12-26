@@ -99,6 +99,7 @@ export function readdirSync(p, opts) {
   for (const d of dirs) if (d.startsWith(pre) && d !== p) names.set(d.slice(pre.length).split('/')[0], true);
   return [...names.entries()].map(([name, isDir]) => (opts?.withFileTypes ? { name, isDirectory: () => isDir, isFile: () => !isDir } : name));
 }
+export function chmodSync() {} // storage is private to the app; there are no file modes
 export function createReadStream() { throw new Error('Not available in the browser edition'); }
 
 // Blob URL for a stored file (used to show uploaded images).
@@ -113,4 +114,4 @@ export function fileBlobUrl(p, type) {
   return u;
 }
 
-export default { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync, rmSync, unlinkSync, statSync, readdirSync, createReadStream };
+export default { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, renameSync, rmSync, unlinkSync, statSync, readdirSync, chmodSync, createReadStream };

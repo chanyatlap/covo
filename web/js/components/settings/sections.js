@@ -5,6 +5,8 @@ import { t, LANGUAGES } from '../../lib/i18n.js';
 import { Icon } from '../../lib/icons.js';
 import { Toggle, Seg, Confirm, CopyBox, cx, fmtTime, Avatar } from '../ui.js';
 import { saveSettings, Item, ToggleItem, SelectItem, TextItem, Group, Page } from './common.js';
+import { ChatgptSettings } from './chatgpt.js';
+import { providerName } from '../../lib/provider.js';
 import { enablePush } from '../../push.js';
 import { BRAND, repoApi } from '../../brand.js';
 import { LEGAL_DOCS, openLegal } from '../Legal.js';
@@ -118,17 +120,21 @@ function SecretItem({ title, desc, value, onSave, placeholder }) {
 export function ModelSection() {
   const p = useStore((s) => s.settings.provider);
   const active = useStore((s) => s.provider);
+  const chatgpt = useStore((s) => s.chatgpt);
+  const mobile = useStore((s) => s.ui.layout) !== 'desktop';
   const [test, setTest] = useState(null);
   const [models, setModels] = useState([]);
   const a = p.anthropic, o = p.openai;
   const setP = (patch) => saveSettings({ provider: patch });
   const runTest = async () => { setTest({ busy: true }); try { setTest(await api.post('/api/settings/test')); } catch (e) { setTest({ ok: false, error: e.message }); } };
+  // ChatGPT can only be tested once signed in; null = not available in this edition.
+  const canTest = p.type !== 'chatgpt' || (chatgpt?.supported ? !!chatgpt.routes?.[p.chatgpt?.route]?.signedIn : null);
   const modelOpts = [...CLAUDE_MODELS, ...models.filter((m) => !CLAUDE_MODELS.some((c) => c.id === m.id)).map((m) => ({ id: m.id, name: m.name || m.id }))];
   if (a.model && !modelOpts.some((m) => m.id === a.model)) modelOpts.push({ id: a.model, name: a.model });
-  return html`<${Page} title=${t('Model & provider')} desc="The brain behind your agent. Claude is recommended; any OpenAI-compatible endpoint (Ollama, LM Studio, OpenRouter…) also works.">
+  return html`<${Page} title=${t('Model & provider')} desc="The brain behind your agent. Claude is recommended; a ChatGPT plan or any OpenAI-compatible endpoint (Ollama, LM Studio, OpenRouter…) also works.">
     <${Group}>
-      <${Item} title="Provider" desc=${active === 'demo' ? 'Currently running the scripted demo.' : `Active: ${active}`}>
-        <${Seg} value=${p.type} onChange=${(v) => setP({ type: v })} options=${[{ id: 'anthropic', label: 'Claude' }, { id: 'openai', label: 'OpenAI-compatible' }, { id: 'demo', label: 'Demo' }]} />
+      <${Item} title="Provider" desc=${active === 'demo' ? 'Currently running the scripted demo.' : `Active: ${providerName(active)}`} col=${mobile}>
+        <${Seg} value=${p.type} onChange=${(v) => { setTest(null); setP({ type: v }); }} options=${[{ id: 'anthropic', label: 'Claude' }, { id: 'chatgpt', label: 'ChatGPT' }, { id: 'openai', label: 'OpenAI-compatible' }, { id: 'demo', label: 'Demo' }]} />
       <//>
     <//>
     ${p.type === 'anthropic' && html`
@@ -152,6 +158,7 @@ export function ModelSection() {
         <${ToggleItem} title="Prompt caching" desc="Reuses the cached prompt + history between turns. Much cheaper for long threads." value=${a.promptCaching} onChange=${(v) => setP({ anthropic: { promptCaching: v } })} />
         <${TextItem} title="Base URL" desc="Advanced: proxy or gateway. Leave empty for api.anthropic.com." value=${a.baseURL} placeholder="https://api.anthropic.com" onSave=${(v) => setP({ anthropic: { baseURL: v } })} />
       <//>`}
+    ${p.type === 'chatgpt' && html`<${ChatgptSettings} />`}
     ${p.type === 'openai' && html`
       <${Group} title="OpenAI-compatible endpoint">
         <${Item} title="Presets"><div class="row" style="flex-wrap:wrap;justify-content:flex-end">${OPENAI_PRESETS.map((x) => html`<button class="btn outline sm" onClick=${() => setP({ openai: { baseURL: x.url } })}>${x.name}</button>`)}</div><//>
@@ -161,10 +168,10 @@ export function ModelSection() {
         <${TextItem} title="Max output tokens" type="number" value=${o.maxTokens} onSave=${(v) => setP({ openai: { maxTokens: v } })} width=${140} />
       <//>`}
     ${p.type === 'demo' && html`<${Group}><div class="item"><div class="txt"><b>Demo mode</b><small>Plays a scripted sample story so you can try the whole UI without a model. Switch to Claude to run your real agent.</small></div></div><//>`}
-    <div class="row" style="gap:10px;flex-wrap:wrap">
-      <button class="btn primary" onClick=${runTest} disabled=${test?.busy}>${test?.busy ? 'Testing…' : 'Test connection'}</button>
+    ${canTest !== null && html`<div class="row" style="gap:10px;flex-wrap:wrap">
+      <button class="btn primary" onClick=${runTest} disabled=${test?.busy || !canTest}>${test?.busy ? 'Testing…' : 'Test connection'}</button>
       ${test && !test.busy && html`<span class=${`badge ${test.ok ? 'ok' : 'bad'}`} style="white-space:normal">${test.ok ? `✓ ${test.model}: "${test.reply}"` : `✗ ${test.error}`}</span>`}
-    </div>
+    </div>`}
   <//>`;
 }
 
@@ -644,7 +651,7 @@ export function AboutSection() {
       <${Item} title="Edition" desc=${edition()} />
       <${Item} title="Designed and built by" desc="Ethos — concept, product design, interface, agent architecture and every edition." />
       ${s.server?.hostname && html`<${Item} title="Running on" desc=${`${s.server.hostname} · ${s.server.platform} · Node ${s.server.node}`} />`}
-      <${Item} title="Model" desc=${s.provider === 'demo' ? 'Demo mode' : `${s.provider} · ${s.settings.provider?.[s.provider]?.model || ''}`} />
+      <${Item} title="Model" desc=${s.provider === 'demo' ? 'Demo mode' : `${providerName(s.provider)} · ${s.settings.provider?.[s.provider]?.model || ''}`} />
       <${Item} title="Updates" desc=${upd?.busy ? 'Checking…' : upd?.error ? upd.error : upd?.latest ? (upd.newer ? `Version ${upd.latest} is available.` : 'You have the latest version.') : 'Checks GitHub for a newer release (only when you press the button).'}>
         ${upd?.newer ? html`<a class="btn primary sm" href=${upd.url} target="_blank" rel="noopener">Download</a>` : html`<button class="btn outline sm" onClick=${check} disabled=${upd?.busy}>Check for updates</button>`}
       <//>
@@ -661,6 +668,6 @@ export function AboutSection() {
     <${Group} title="Keyboard (desktop)">
       <div class="item"><div class="txt"><small><span class="kbd">Enter</span> send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> new line · <span class="kbd">/</span> search · <span class="kbd">,</span> settings · <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> Chat/Tasks/Make · <span class="kbd">Esc</span> close</small></div></div>
     <//>
-    <p class="legal-note" style="margin:18px 0 0">${BRAND.name} is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Anthropic, PBC. "Claude" is a trademark of Anthropic, PBC; other names belong to their owners.</p>
+    <p class="legal-note" style="margin:18px 0 0">${BRAND.name} is an independent open-source project and is not affiliated with, endorsed by, or sponsored by Anthropic, PBC or OpenAI. "Claude" is a trademark of Anthropic, PBC; "ChatGPT" is a trademark of OpenAI; other names belong to their owners.</p>
   <//>`;
 }

@@ -11,7 +11,7 @@
 
 ## Other names
 
-"OpenAI", "Ollama", "LM Studio", "OpenRouter", "Groq", "Telegram", "GitHub", "Windows", "macOS", "Android", "iPhone", "Google", "Cloudflare", "Tailscale", "Docker" and other product names are trademarks of their respective owners and are mentioned only to describe compatibility or installation steps.
+"OpenAI", "ChatGPT", "Codex", "Ollama", "LM Studio", "OpenRouter", "Groq", "Telegram", "GitHub", "Windows", "macOS", "Android", "iPhone", "Google", "Cloudflare", "Tailscale", "Docker" and other product names are trademarks of their respective owners and are mentioned only to describe compatibility or installation steps.
 
 ## The Covo name and logo
 

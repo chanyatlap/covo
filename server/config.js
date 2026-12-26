@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { DATA_DIR, deepMerge, readJson, writeJsonAtomic } from './util.js';
 import { bus } from './bus.js';
+import { hasChatgptSession } from './agent/providers/chatgpt-auth.js';
 
 const FILE = path.join(DATA_DIR, 'settings.json');
 
@@ -24,7 +25,7 @@ export const DEFAULT_SETTINGS = {
     revealPacing: true,       // reveal assistant bubbles one at a time with typing dots
   },
   provider: {
-    type: 'demo',             // anthropic | openai | demo
+    type: 'demo',             // anthropic | chatgpt | openai | demo
     anthropic: {
       apiKey: process.env.ANTHROPIC_API_KEY || '',
       baseURL: '',
@@ -38,6 +39,9 @@ export const DEFAULT_SETTINGS = {
       refusalFallback: true,  // server-side fallbacks: "default"
       promptCaching: true,
     },
+    // ChatGPT account sign-in (plan quota, no API key). Tokens live in DATA_DIR/chatgpt-auth.json, never here.
+    // route: official = OpenAI's "Sign in with ChatGPT" for open-source apps; codex = the Codex CLI's sign-in and backend.
+    chatgpt: { route: 'official', model: 'gpt-6.3-astra', effort: 'medium', taskEffort: 'high', webSearch: true },
     openai: { baseURL: 'http://localhost:11434/v1', apiKey: '', model: 'llama3.1', maxTokens: 4096 },
   },
   agent: {
@@ -132,10 +136,19 @@ export function resetSettings() {
   bus.emit('settings.changed', publicSettings());
 }
 
-// Which provider actually runs: falls back to demo when no key is configured.
+// Which provider actually runs: falls back to demo when no key / sign-in is configured.
 export function activeProvider() {
   const p = settings.provider;
   if (p.type === 'anthropic' && (p.anthropic.apiKey || process.env.ANTHROPIC_API_KEY)) return 'anthropic';
+  // An expired session still counts, so the user gets "sign in again" instead of scripted demo replies.
+  if (p.type === 'chatgpt' && hasChatgptSession(p.chatgpt.route)) return 'chatgpt';
   if (p.type === 'openai' && p.openai.baseURL && p.openai.model) return 'openai';
   return 'demo';
+}
+
+// Reasoning effort for chat turns, or for background tasks & routines.
+export function activeEffort(background = false) {
+  const p = settings.provider;
+  const c = activeProvider() === 'chatgpt' ? p.chatgpt : p.anthropic;
+  return background ? c.taskEffort || 'high' : c.effort;
 }

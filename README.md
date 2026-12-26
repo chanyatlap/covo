@@ -7,8 +7,8 @@
 **An open-source alternative to Claude Duet** — a self-hosted autonomous AI agent that runs things end to end,
 briefs you every morning, works in the background, and asks you only when it matters.
 
-Run it on your own server, your PC or your phone. Connect it to Claude with your own API key, or to any local
-or OpenAI-compatible model (Ollama, LM Studio, OpenRouter). Give it tools, routines and approvals, and it does
+Run it on your own server, your PC or your phone. Connect it to Claude with your own API key, to your
+ChatGPT plan, or to any local or OpenAI-compatible model (Ollama, LM Studio, OpenRouter). Give it tools, routines and approvals, and it does
 the work — drafting, researching, building pages and decks, running commands on your machine — then brings you
 the decisions that are actually yours.
 
@@ -19,7 +19,7 @@ Designed and built by **[Ethos](https://github.com/hmody1m)**.
 </div>
 
 > [!IMPORTANT]
-> Covo is an independent community project. It is **not affiliated with, endorsed by or sponsored by Anthropic**.
+> Covo is an independent community project. It is **not affiliated with, endorsed by or sponsored by Anthropic or OpenAI**.
 > "Claude" and "Claude Duet" are trademarks of Anthropic, PBC, mentioned only to describe what this project is and that it can use the Anthropic API **with your own API key**. Covo contains no Anthropic code or assets. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ![Covo on a phone](docs/screen-mobile.png)
@@ -35,7 +35,7 @@ Covo is built for exactly that job, as free software you can own and change:
 |---|---|
 | The same kind of app, without the lock-in | One continuous thread split into topics, morning brief, approval cards, artifact cards, email drafts, dashboards, Chat · Tasks · Make, the animated orb, lock-screen notifications |
 | To run it yourself | Server on Windows, macOS, Linux or a VPS · desktop app · Android app · browser edition — one codebase, five editions |
-| To use your own model | Claude with your own API key, or any OpenAI-compatible endpoint (Ollama, LM Studio, OpenRouter…) — plus a keyless demo |
+| To use your own model | Claude with your own API key, your ChatGPT plan by signing in (no API key), or any OpenAI-compatible endpoint (Ollama, LM Studio, OpenRouter…) — plus a keyless demo |
 | An agent that actually acts | Tool loop, background tasks, scheduled routines, long-term memory, MCP servers, web search, shell/files, and device control on any PC you pair |
 | Control over what it is allowed to do | Approvals per category (Ask / Auto / Block), three autonomy levels, sandboxed artifacts, an editable system prompt, revocable tokens |
 | To own and modify the code | MIT license, no telemetry, plain-text source, no build step for the UI |
@@ -61,7 +61,7 @@ All files are on the [**Releases**](https://github.com/hmody1m/covo/releases) pa
 - **One continuous thread, split into topics.** Status chips inside the text, bubbles that appear one at a time, an animated orb that shows what the agent is doing (idle, thinking, writing, working, waiting for you, listening).
 - **Chat · Tasks · Make.** Background tasks with live progress and questions for you; *Make* holds the pages, decks, docs and dashboards it builds, with live preview and version history.
 - **Approval cards.** Payments, messages, commands and file changes wait for **Approve / Not now**. Email drafts with **Send / Not now / Edit**.
-- **A real autonomous agent.** Full tool loop, background tasks, scheduled routines (morning brief), long-term memory, web search & fetch, MCP servers (GitHub, Drive, Slack…), Claude by default — or any OpenAI-compatible model (Ollama, LM Studio, OpenRouter…).
+- **A real autonomous agent.** Full tool loop, background tasks, scheduled routines (morning brief), long-term memory, web search & fetch, MCP servers (GitHub, Drive, Slack…), Claude by default — or your ChatGPT plan, or any OpenAI-compatible model (Ollama, LM Studio, OpenRouter…).
 - **Works on your computer.** PowerShell/bash, files, apps, links and screenshots — on the machine running Covo or any PC you pair, even when Covo itself is on a VPS.
 - **Safety in code, not in the prompt.** Ask / Auto / Block per category, three autonomy levels, blocked commands, device allow-lists, sandboxed artifacts, passwords, sessions and revocable tokens.
 - **You are the developer.** The full system prompt is editable in Settings (4 presets + editor + live preview). Every tool, theme and screen is plain, documented code.
@@ -87,6 +87,13 @@ sudo bash scripts/vps/install.sh      # asks for your domain; Docker + Caddy (Le
 Details: [docs/DEPLOY_VPS.md](docs/DEPLOY_VPS.md).
 
 **Let the agent use your computer:** Settings → Devices → *Let the agent use this computer* (desktop app/local server), or **Pair a device** and run the small runner on any PC: [docs/DEVICES.md](docs/DEVICES.md).
+
+**Use your ChatGPT plan:** Settings → Model & provider → **ChatGPT** → sign in (server and desktop editions). Two routes:
+
+- **Sign in with ChatGPT** (default): OpenAI's sign-in for open-source apps. It is a preview and needs an eligible plan.
+- **Codex sign-in**: reuses the Codex CLI's public client ID and private backend. OpenAI doesn't offer it to other apps, so it may stop working at any time. Supports device codes, handy on a VPS.
+
+Usage counts against your plan's limits. On a phone or a remote server, the last sign-in page won't load; paste its address into Covo to finish.
 
 ## Build it yourself
 
@@ -134,6 +141,6 @@ edition (server, desktop, Android, browser, device runner).
 
 - [MIT License](LICENSE) — use it, change it, ship it.
 - [Terms of use](TERMS.md) · [Privacy](PRIVACY.md) · [Trademarks & affiliation](TRADEMARKS.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md)
-- You use AI providers under your own account and their terms (for Anthropic, including the [Usage Policy](https://www.anthropic.com/legal/aup)). API usage is billed to you by the provider.
+- You use AI providers under your own account and their terms (for Anthropic, including the [Usage Policy](https://www.anthropic.com/legal/aup); for ChatGPT, OpenAI's [Terms of Use](https://openai.com/policies/terms-of-use/)). API usage is billed to you by the provider, and ChatGPT sign-in uses your plan's limits.
 - AI output can be wrong. Approvals are on by default for anything that spends money, sends messages or changes your computer — keep them on for things you can't undo.
 - The demo company, people and numbers are fictional.
